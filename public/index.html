@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Wall 1s</title>
+<meta name="claude:search" content="Wall 1s is a playable top-down 1v1 box-fight game seen from straight above. Players shoot a five-pellet shotgun, place wooden walls on a grid between stone walls on three small maps while a storm pushes in from the sides, edit wall sections and break walls with a pickaxe. It has online matches with room codes, a bot with three difficulty levels and a practice yard. Wood plank arena, blocky characters, dark see-through HUD with white outlines, build-and-edit battle game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="stylesheet" href="style.css"></head>
+<body class="menu">
+<div id="game" aria-label="Game arena"></div><div id="ouch"></div>
+
+<div id="hud">
+  <div id="top">
+    <div class="side you"><b id="youN">You</b><div class="bar"><i id="hpA"></i></div><span class="pips" id="pipA"></span></div>
+    <div id="clock"><strong id="score">0-0</strong><span><b id="time">1:35</b> <i id="roundN"></i></span></div>
+    <div class="side foe"><b id="foeName">Rival</b><div class="bar"><i id="hpB"></i></div><span class="pips" id="pipB"></span></div>
+  </div>
+  <div id="net"></div><div id="stats"></div>
+  <div id="life"><span id="hpN">200</span><div class="bar"><i id="hpMe"></i></div></div>
+  <div id="kit"><div id="wood"><canvas id="icW"></canvas><b id="woodN">500</b></div>
+    <button class="slot" data-w="0"><canvas></canvas><kbd></kbd><u></u><em id="ammo"></em></button><button class="slot" data-w="1"><canvas></canvas><kbd></kbd></button><button class="slot" data-w="2"><canvas></canvas><kbd></kbd></button><button class="slot" id="slNade"><canvas></canvas><kbd></kbd><em id="nadeN"></em></button></div>
+  <div id="big"></div><div id="tip"></div>
+  <div id="tp"><button id="tPause" aria-label="Pause"><i></i><i></i></button><div id="stick"><i></i></div>
+    <div id="tc"><button data-w="0" class="t0" aria-label="Shotgun"><canvas></canvas><u id="tCool"></u><span id="tAmmo"></span></button><button data-w="1" class="t1" aria-label="Pickaxe"><canvas></canvas></button><button data-w="2" class="t2" aria-label="Blueprint"><canvas></canvas><span id="tWood"></span></button><button data-w="3" class="t3" id="tNadeB" aria-label="Grenade"><canvas></canvas><span id="tNade"></span></button><button id="tLoad" hidden>Reload</button><button id="tEdit">Edit</button><button id="tTurn" hidden>Turn</button></div>
+    <div id="ed"><div id="edS"><button aria-label="Left or top part"></button><button aria-label="Middle part"></button><button aria-label="Right or bottom part"></button></div><div class="row"><button id="edReset">Reset</button><button id="edOk">OK</button></div></div></div>
+</div>
+
+<main id="menus">
+  <section id="main" class="screen">
+    <div class="col">
+      <h1>Wall 1s</h1>
+      <p class="tag">Box up. Edit. Pump.</p>
+      <button class="btn go" data-go="online">Play online</button>
+      <button class="btn" data-go="bot">Play against bot</button>
+      <button class="btn" data-go="practice">Practice mode</button>
+      <div class="row"><button class="btn sm" data-go="settings">Settings</button><button class="btn sm" data-go="how">How to play</button></div>
+    </div>
+    <div id="locker"><div id="stand"><canvas id="hero" width="416" height="416"></canvas></div><div class="pick"><button class="arr" id="skL" aria-label="Previous character">‹</button><div><b id="skN"></b><span id="skD"></span></div><button class="arr" id="skR" aria-label="Next character">›</button></div></div>
+  </section>
+
+  <section id="bot" class="screen panel wide" hidden><h2>Match setup</h2><h3>Map</h3><div class="maps"></div><p class="note mapNote"></p><h3>Rival</h3><div class="lvls">
+    <button class="lvl" data-l="easy"><b>Easy</b><span>Slow hands. Few walls.</span></button>
+    <button class="lvl" data-l="medium"><b>Medium</b><span>Better aim. Builds and edits.</span></button>
+    <button class="lvl" data-l="hard"><b>Hard</b><span>Fast edits. Pushes you.</span></button></div>
+    <button class="btn sm" data-go="main">Back</button></section>
+
+  <section id="online" class="screen panel" hidden><h2>Play online</h2>
+    <div id="lobby"><button class="btn go" id="quick">Find a match</button><h3>Private room</h3><div class="maps"></div><p class="note mapNote"></p><button class="btn" id="create">Make room</button>
+      <form id="joinF" class="row"><input id="code" maxlength="5" placeholder="Room code" autocomplete="off" spellcheck="false" aria-label="Room code"><button class="btn">Join</button></form></div>
+    <div id="waiting" hidden><p id="wText"></p><div id="wCode"></div><button class="btn sm" id="copy">Copy code</button></div>
+    <p id="nErr" role="alert"></p><p id="nNote" class="note"></p><claude-share></claude-share>
+    <button class="btn sm" id="oBack">Back</button></section>
+
+  <section id="settings" class="screen panel wide" hidden><h2>Settings</h2><div class="cols"><div id="setL"></div><div id="ctl"><h3>Controls</h3><div id="binds"></div><div class="row"><button class="btn sm" id="bindReset">Default keys</button><button class="btn sm" id="bindOld">Old keys</button></div></div></div><button class="btn sm go" id="setBack">Done</button></section>
+
+  <section id="how" class="screen panel wide" hidden><h2>How to play</h2><div class="cards" id="howC"></div><button class="btn sm go" id="howBack">Got it</button></section>
+
+  <section id="pause" class="screen panel" hidden><h2>Paused</h2><button class="btn go" id="resume">Resume</button><button class="btn" id="pSet">Settings</button><button class="btn" id="pHow">How to play</button><button class="btn" id="leave">Leave match</button></section>
+
+  <section id="over" class="screen" hidden><h1 id="oTitle"></h1><p id="oScore"></p><div id="oStand"><canvas id="oHero" width="416" height="416"></canvas></div><button class="btn go" id="again">Rematch</button><button class="btn sm" id="oMenu">Main menu</button><p id="oNote" class="tag"></p></section>
+</main>
+<script src="vendor/phaser.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body></html>

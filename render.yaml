@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: wall-1s
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /
+    numInstances: 1 # rooms live in memory, so keep one instance

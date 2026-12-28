@@ -1,0 +1,9 @@
+{
+  "name": "wall-1s",
+  "version": "1.0.0",
+  "description": "Top-down 1v1 box-fight game: build, edit, shotgun.",
+  "type": "module",
+  "scripts": { "start": "node server/server.js", "test": "node test/rules.test.js && node test/net.test.js" },
+  "dependencies": { "ws": "^8.18.0" },
+  "engines": { "node": ">=18" }
+}
