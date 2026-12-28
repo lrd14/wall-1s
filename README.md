@@ -9,6 +9,8 @@ Keys: build Q, edit E, shotgun 1, pickaxe F, reload R, grenade G, rotate C.
 
 Arena: 11 x 7 tiles. View: about 5 tiles across (`VIEW` in `scene.js`). Player: 18 px, one wall section wide. Storm timing: `STORM` in `sim.js`.
 
+Free hosting: import this repo in Cloudflare Workers, or run `npx wrangler deploy`. Settings are in `wrangler.jsonc`.
+
 Friends play over the internet: host it (`docker build -t wall-1s . && docker run -p 3000:3000 wall-1s`), behind HTTPS for wss.
 
 | File | Job |
@@ -24,5 +26,6 @@ Friends play over the internet: host it (`docker build -t wall-1s . && docker ru
 | `public/js/touch.js` | Thumb controls |
 | `public/js/main.js`, `input.js`, `settings.js` | Menus, HUD, controls |
 | `server/server.js` | Static files, rooms, matchmaking |
+| `cloudflare/worker.js` | The same on Cloudflare: one Durable Object per room |
 
 On the Node server, the server is the referee. On the claude.ai page there is no server, so the room creator's browser referees: fine with friends, not cheat-proof.

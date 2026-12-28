@@ -5,11 +5,12 @@ import WebSocket from 'ws';
 import { aimAt } from '../public/js/sim.js';
 import { NetSession } from '../public/js/session.js';
 const PORT = 3977, LAG = 55, wait = ms => new Promise(r => setTimeout(r, ms));
-const srv = spawn(process.execPath, ['server/server.js'], { env: { ...process.env, PORT, EMPTY_MAP: '1' }, stdio: 'ignore' });
+const HOST = process.env.HOST_URL || `ws://localhost:${PORT}`; // HOST_URL tests a server that is already running
+const srv = process.env.HOST_URL ? null : spawn(process.execPath, ['server/server.js'], { env: { ...process.env, PORT, EMPTY_MAP: '1' }, stdio: 'ignore' });
 await wait(600);
 function client(join) {
-  const ws = new WebSocket(`ws://localhost:${PORT}/ws`), c = { msgs: [], inp: { mx: 0, my: 0, a: 0, fire: false, w: 0 } };
-  const link = { every: 1, delay: 5, onmsg() {}, onleft() { c.left = true; }, send: m => setTimeout(() => ws.readyState === 1 && ws.send(JSON.stringify(m)), LAG), close: () => ws.close() };
+  const ws = new WebSocket(`${HOST}/ws?${new URLSearchParams(join)}`), c = { msgs: [], inp: { mx: 0, my: 0, a: 0, fire: false, w: 0 } };
+  const link = { every: 2, delay: 5, onmsg() {}, onleft() { c.left = true; }, send: m => setTimeout(() => ws.readyState === 1 && ws.send(JSON.stringify(m)), LAG), close: () => ws.close() };
   ws.on('open', () => ws.send(JSON.stringify({ t: 'join', ...join })));
   ws.on('message', r => setTimeout(() => { const m = JSON.parse(r); if (m.t === 's') link.onmsg(m); else { c.msgs.push(m); if (m.t === 'wait') c.code = m.code; if (m.t === 'left') link.onleft(); if (m.t === 'start') c.s = new NetSession(link); } }, LAG));
   let last = performance.now(), acc = 0; c.iv = setInterval(() => { const n = performance.now(); acc += n - last; last = n; while (acc > 1000 / 60) { acc -= 1000 / 60; if (c.s) { c.s.step({ edit: null, ...c.inp }); c.inp.edit = null; (c.ev ||= []).push(...c.s.drain()); } } }, 4);
@@ -34,5 +35,5 @@ try {
   a.ws.close(); clearInterval(a.iv); await wait(300); assert(b.s.left); console.log('ok  leave noticed'); clearInterval(b.iv); b.ws.close();
   const d = client({ kind: 'quick' }); await wait(200); const e = client({ kind: 'quick' }); await wait(500); assert(d.s && e.s); console.log('ok  matchmaking pairs two');
   clearInterval(d.iv); clearInterval(e.iv); d.ws.close(); e.ws.close(); console.log('all good');
-} finally { srv.kill(); }
+} finally { srv?.kill(); }
 process.exit(0);

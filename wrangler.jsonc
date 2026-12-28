@@ -1,0 +1,9 @@
+{
+  // Cloudflare hosting: npx wrangler deploy
+  "name": "wall-1s",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": "./public" },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "LOBBY", "class_name": "Lobby" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Lobby"] }]
+}

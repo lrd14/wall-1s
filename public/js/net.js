@@ -1,5 +1,5 @@
 // Two ways online, same game packets:
-//  - WebSocket to server/server.js (the server is the referee)
+//  - WebSocket to server/server.js or cloudflare/worker.js (the server is the referee)
 //  - claude.ai room, when the page is hosted as an artifact (the room creator's browser is the referee)
 import { Authority } from './authority.js';
 
@@ -20,9 +20,9 @@ export function goOnline(kind, code, map, cb) { return hosted() ? viaRoom(kind, 
 
 function viaSocket(kind, code, map, cb) {
   let live = false, dead = false;
-  const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
+  const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?' + new URLSearchParams({ kind, code: code || '', map: map ?? -1 });
   let ws; try { ws = new WebSocket(url); } catch { setTimeout(() => cb.error('No game server here.')); return { cancel() {} }; }
-  const link = { every: 1, delay: 5, onmsg() {}, onleft() {}, send: m => { if (ws.readyState === 1 && ws.bufferedAmount < 20000) ws.send(JSON.stringify(m)); }, close: () => { dead = true; ws.close(); } };
+  const link = { every: 2, delay: 5, onmsg() {}, onleft() {}, send: m => { if (ws.readyState === 1 && ws.bufferedAmount < 20000) ws.send(JSON.stringify(m)); }, close: () => { dead = true; ws.close(); } };
   cb.status('Connecting…');
   ws.onopen = () => ws.send(JSON.stringify({ t: 'join', kind, code, map }));
   ws.onmessage = ev => {
