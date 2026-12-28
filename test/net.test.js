@@ -33,6 +33,7 @@ try {
   assert(b.s.view(1).players[1].hp < 200); assert.equal(a.s.view(1).players[1].hp, b.s.view(1).players[1].hp); console.log('ok  damage synced through the opening:', 200 - b.s.view(1).players[1].hp);
   assert.equal(a.ev.filter(e => e.t === 'shot').length, 1); assert.equal(b.ev.filter(e => e.t === 'shot').length, 1);
   a.ws.close(); clearInterval(a.iv); await wait(300); assert(b.s.left); console.log('ok  leave noticed'); clearInterval(b.iv); b.ws.close();
+  if (!srv) { console.log('all good (the Cloudflare queue is checked by /health)'); process.exit(0); }
   const d = client({ kind: 'quick' }); await wait(200); const e = client({ kind: 'quick' }); await wait(500); assert(d.s && e.s); console.log('ok  matchmaking pairs two');
   clearInterval(d.iv); clearInterval(e.iv); d.ws.close(); e.ws.close(); console.log('all good');
 } finally { srv?.kill(); }

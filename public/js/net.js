@@ -19,22 +19,39 @@ export const hosted = () => !!window.claude?.use;
 export function goOnline(kind, code, map, cb) { return hosted() ? viaRoom(kind, code, map, cb) : viaSocket(kind, code, map, cb); }
 
 function viaSocket(kind, code, map, cb) {
-  let live = false, dead = false;
-  const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?' + new URLSearchParams({ kind, code: code || '', map: map ?? -1 });
-  let ws; try { ws = new WebSocket(url); } catch { setTimeout(() => cb.error('No game server here.')); return { cancel() {} }; }
-  const link = { every: 2, delay: 5, onmsg() {}, onleft() {}, send: m => { if (ws.readyState === 1 && ws.bufferedAmount < 20000) ws.send(JSON.stringify(m)); }, close: () => { dead = true; ws.close(); } };
-  cb.status('Connecting…');
-  ws.onopen = () => ws.send(JSON.stringify({ t: 'join', kind, code, map }));
-  ws.onmessage = ev => {
-    let m; try { m = JSON.parse(ev.data); } catch { return; }
-    if (m.t === 's') link.onmsg(m);
-    else if (m.t === 'wait') cb.status(kind === 'quick' ? 'Looking for a rival…' : 'Waiting for your friend…', kind === 'quick' ? '' : m.code);
-    else if (m.t === 'start') { live = true; cb.start(link); }
-    else if (m.t === 'left') link.onleft();
-    else if (m.t === 'err') { dead = true; cb.error(m.m); ws.close(); }
+  let live = false, dead = false, ws, waiting = false, retry, mode = kind;
+  const key = makeCode() + makeCode();
+  const hello = setInterval(() => { if (waiting && mode === 'quick' && ws?.readyState === 1) ws.send('{"t":"here"}'); }, 2000); // tells the queue this player is awake
+  const stop = () => { dead = true; clearTimeout(retry); clearInterval(hello); ws?.close(); };
+  const link = { every: 2, delay: 5, onmsg() {}, onleft() {}, send: m => { if (ws.readyState === 1 && ws.bufferedAmount < 20000) ws.send(JSON.stringify(m)); }, close: stop };
+  const requeue = () => { const s = ws; ws = null; s?.close(); mode = 'quick'; code = ''; clearTimeout(retry); retry = setTimeout(open, 500); };
+  const open = () => {
+    const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?' + new URLSearchParams({ kind: mode, code: code || '', map: map ?? -1, key });
+    const s = ws = new WebSocket(url);
+    s.onopen = () => s.send(JSON.stringify({ t: 'join', kind: mode, code, map }));
+    s.onmessage = ev => {
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
+      if (dead || s !== ws) return;
+      if (m.t === 's') link.onmsg(m);
+      else if (m.t === 'wait') { waiting = true; if (kind === 'create') code = m.code; cb.status(kind === 'quick' ? 'Looking for a rival… Someone else must press Find a match too.' : 'Waiting for your friend…', kind === 'quick' ? '' : m.code); }
+      else if (m.t === 'go') { mode = 'pair'; code = m.code; cb.status('Rival found!', ''); open(); s.close(); }
+      else if (m.t === 'again') requeue();
+      else if (m.t === 'away') { waiting = true; cb.status('Your friend left the game page. Waiting for them to come back…', ''); }
+      else if (m.t === 'start') { live = true; clearInterval(hello); cb.start(link); }
+      else if (m.t === 'left') link.onleft();
+      else if (m.t === 'err') { if (mode === 'pair') return requeue(); stop(); cb.error(m.m); }
+    };
+    s.onclose = () => {
+      if (dead || s !== ws) return;
+      if (live) { dead = true; link.onleft(); }
+      else if (mode === 'pair') requeue();
+      else if (waiting) retry = setTimeout(open, 1000); // phones cut the connection when you switch apps: come back to the same room
+      else { stop(); cb.error('Cannot reach the game server.'); }
+    };
   };
-  ws.onclose = () => { if (dead) return; dead = true; live ? link.onleft() : cb.error('Cannot reach the game server.'); };
-  return { cancel() { dead = true; ws.close(); } };
+  cb.status('Connecting…');
+  try { open(); } catch { setTimeout(() => cb.error('No game server here.')); }
+  return { cancel: stop };
 }
 
 /** 60 Hz clock that keeps running when the tab is in the background. */
